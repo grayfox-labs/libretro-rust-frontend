@@ -1,12 +1,14 @@
 use minifb::{Key, Window, WindowOptions};
+use std::time::{Duration, Instant};
 
 const WIDTH: usize = 640;
 const HEIGHT: usize = 480;
+const WINDOW_TITLE: &'static str = "Libretro";
 
 fn main() {
     let mut buffer: Vec<u32> = vec![0; HEIGHT * WIDTH];
     let mut window = Window::new(
-        "Libretro",
+        WINDOW_TITLE,
         WIDTH,
         HEIGHT,
         WindowOptions::default(),
@@ -15,16 +17,27 @@ fn main() {
     });
 
     // Limit to 60fps
-    // window.limit_update_rate(Some(std::time::Duration::from_micros(16600)));
     window.set_target_fps(60);
 
     let mut x: usize = 0;
     let mut y: usize = 0;
 
+    let mut fps_timer = Instant::now();
+    let mut fps_counter = 0;
+
     while window.is_open() && !window.is_key_down(Key::Escape) {
         // Clear buffer for every frame
         for pixel in &mut buffer {
             *pixel = 0x00000000;
+        }
+
+        fps_counter += 1;
+        let elapsed = fps_timer.elapsed();
+        if elapsed >= Duration::from_secs(1) {
+            let fps = fps_counter as f64 / elapsed.as_secs_f64();
+            window.set_title(&format!("{} : {:.2}fps", WINDOW_TITLE, fps));
+            fps_counter = 0;
+            fps_timer = Instant::now();
         }
 
         if window.is_key_down(Key::Left) && x > 0 {
