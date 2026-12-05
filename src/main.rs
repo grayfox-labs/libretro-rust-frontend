@@ -9,13 +9,23 @@ const HEIGHT: usize = 480;
 const WINDOW_TITLE: &'static str = "Libretro";
 const EXPECTED_LIB_RETRO_VERSION: u32 = 1;
 
+pub type EnvironmentCallback = unsafe extern "C" fn(command: libc::c_uint, data: *mut libc::c_void) -> bool;
+
+unsafe extern "C" fn libretro_environment_callback(command: u32, data: *mut libc::c_void) -> bool {
+    println!("libretro_environment_callback called with command: {}", command);
+    false
+}
+
 fn load_core() {
     unsafe {
         let core = Library::new(
             env::var("LIBRETRO_CORE").unwrap_or("cores/gambatte_libretro.so".to_string())
         ).expect("Failed to load core");
+
         let retro_init: unsafe extern "C" fn() = *(core.get(b"retro_init").unwrap());
         let retro_api_version: unsafe extern "C" fn() -> libc::c_uint = *(core.get(b"retro_api_version").unwrap());
+        let retro_set_environment: unsafe extern "C" fn(callback: EnvironmentCallback) = *(core.get(b"retro_set_environment").unwrap());
+
         let api_version = retro_api_version();
 
         println!("API Version: {}", api_version);
@@ -23,6 +33,9 @@ fn load_core() {
         if api_version != EXPECTED_LIB_RETRO_VERSION {
             panic!("The selected core was compiled for a LibRetro API that is unsupported. Expected {}, got {}", EXPECTED_LIB_RETRO_VERSION, api_version);
         }
+
+        retro_set_environment(libretro_environment_callback);
+        retro_init();
     }
 }
 
