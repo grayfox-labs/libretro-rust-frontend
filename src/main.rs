@@ -27,9 +27,7 @@ fn main() {
 
     while window.is_open() && !window.is_key_down(Key::Escape) {
         // Clear buffer for every frame
-        for pixel in &mut buffer {
-            *pixel = 0x00000000;
-        }
+        buffer.fill(0x00000000);
 
         fps_counter += 1;
         let elapsed = fps_timer.elapsed();
