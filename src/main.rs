@@ -22,6 +22,11 @@ fn main() {
     let mut y: usize = 0;
 
     while window.is_open() && !window.is_key_down(Key::Escape) {
+        // Clear buffer for every frame
+        for pixel in &mut buffer {
+            *pixel = 0x00000000;
+        }
+
         if window.is_key_down(Key::Left) && x > 0 {
             x -= 1;
         }
