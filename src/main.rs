@@ -1,9 +1,30 @@
 use minifb::{Key, Window, WindowOptions};
-use std::time::{Duration, Instant};
+use std::{env, time::{Duration, Instant}};
+
+extern crate libloading;
+use libloading::Library;
 
 const WIDTH: usize = 640;
 const HEIGHT: usize = 480;
 const WINDOW_TITLE: &'static str = "Libretro";
+const EXPECTED_LIB_RETRO_VERSION: u32 = 1;
+
+fn load_core() {
+    unsafe {
+        let core = Library::new(
+            env::var("LIBRETRO_CORE").unwrap_or("cores/gambatte_libretro.so".to_string())
+        ).expect("Failed to load core");
+        let retro_init: unsafe extern "C" fn() = *(core.get(b"retro_init").unwrap());
+        let retro_api_version: unsafe extern "C" fn() -> libc::c_uint = *(core.get(b"retro_api_version").unwrap());
+        let api_version = retro_api_version();
+
+        println!("API Version: {}", api_version);
+
+        if api_version != EXPECTED_LIB_RETRO_VERSION {
+            panic!("The selected core was compiled for a LibRetro API that is unsupported. Expected {}, got {}", EXPECTED_LIB_RETRO_VERSION, api_version);
+        }
+    }
+}
 
 fn main() {
     let mut buffer: Vec<u32> = vec![0; HEIGHT * WIDTH];
@@ -24,6 +45,8 @@ fn main() {
 
     let mut fps_timer = Instant::now();
     let mut fps_counter = 0;
+
+    load_core();
 
     while window.is_open() && !window.is_key_down(Key::Escape) {
         // Clear buffer for every frame
